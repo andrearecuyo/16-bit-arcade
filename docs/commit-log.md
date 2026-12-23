@@ -1,0 +1,54 @@
+# Commit log
+
+Automatic log of every change in this repository, from the first commit to the latest. Newest first. Log only: to see what a change did run `git show <hash>`; to get the code as it was then run `git checkout <hash>`. Regenerate with `pnpm commit-log` (an entry appears once its commit exists, so the newest commit shows up the next time the log is regenerated).
+
+Commits listed: 1
+
+## 2026-12-23
+
+### `3d2d3b8` 18:11 - Add 16-BIT ARCADE, an online 1v1 fighting game
+
+Author: Andrea Recuyo | Full hash: `3d2d3b82db38067be0ccb4cba1a9fe78e5143d66`
+
+Changed: 94 files, +6462 / -0 lines
+
+<details><summary>Details</summary>
+
+Phaser and React client, Colyseus server that decides every fight,
+Supabase migrations, four painted fighters, character creator, three
+stages, private rooms, matchmaking, CPU practice and touch controls.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+</details>
+
+<details><summary>Files</summary>
+
+- .claude/launch.json
+- .env.example
+- .gitignore
+- README.md
+- apps/server/build.mjs
+- apps/server/package.json
+- apps/server/src/FightRoom.ts
+- apps/server/src/QueueRoom.ts
+- apps/server/src/app.ts
+- apps/server/src/db.ts
+- apps/server/src/env.ts
+- apps/server/src/index.ts
+- apps/server/src/state.ts
+- apps/server/test/fullmatch.test.ts
+- apps/server/test/online.test.ts
+- apps/server/test/schema.test.ts
+- apps/server/tsconfig.json
+- apps/web/index.html
+- apps/web/package.json
+- apps/web/public/icon.svg
+- apps/web/public/manifest.webmanifest
+- apps/web/src/App.tsx
+- apps/web/src/assets/player1-portrait.png
+- apps/web/src/game/driver.ts
+- apps/web/src/game/input.ts
+- ... and 69 more
+
+</details>
