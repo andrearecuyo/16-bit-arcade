@@ -1,0 +1,4 @@
+// Freezes the signature move in flight for a visual check.
+import { btn, launch, open, shot, URL_ } from "./lib.mjs";
+const b = await launch(), p = await open(b, "ANN"); await p.goto(URL_); await btn(p, "PRACTICE MODE").click(); await btn(p, "DUMMY").click(); await btn(p, "START FIGHT").click(); await p.waitForFunction(() => window.__p1?.driver?.truth?.()?.phase === "fight" && window.__p1.driver.me === 0);
+await p.evaluate(() => { const s = window.__p1.driver.s; s.p[0].en = 100; s.p[0].x = 260; s.p[1].x = 470; }); await p.waitForTimeout(500); await p.keyboard.press("Space", { delay: 40 }); await p.waitForFunction(() => window.__p1.driver.view().shots[0]?.x > 320, null, { polling: "raf" }); await p.evaluate(() => { window.__p1.driver.paused = true; }); await shot(p, "fireball"); await b.close();

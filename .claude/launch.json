@@ -1,0 +1,4 @@
+{ "version": "0.0.1", "configurations": [
+  { "name": "server", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev:server"], "port": 2567 },
+  { "name": "web", "runtimeExecutable": "pnpm", "runtimeArgs": ["dev:web"], "port": 5173 }
+] }

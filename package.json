@@ -1,0 +1,29 @@
+{
+  "name": "16-bit-arcade",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @p1/server --filter @p1/web dev",
+    "dev:web": "pnpm --filter @p1/web dev",
+    "dev:server": "pnpm --filter @p1/server dev",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter @p1/web build",
+    "build:server": "pnpm --filter @p1/server build",
+    "start:server": "pnpm --filter @p1/server start",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "pnpm -r --parallel test",
+    "test:e2e": "node e2e/screens.mjs && node e2e/online.mjs && node e2e/mobile.mjs",
+    "commit-log": "node scripts/generate-commit-log.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

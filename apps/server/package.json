@@ -1,0 +1,28 @@
+{
+  "name": "@p1/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "node build.mjs",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@colyseus/sdk": "^0.18.10",
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/express": "^5.0.6",
+    "tsx": "^4.23.16"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.30",
+    "@colyseus/schema": "^5.0.53",
+    "@colyseus/ws-transport": "^0.18.5",
+    "@p1/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.121.0",
+    "esbuild": "^0.28.2",
+    "express": "^5.3.0"
+  }
+}

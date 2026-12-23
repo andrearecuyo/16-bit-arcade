@@ -1,0 +1,45 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ARCHETYPES, CODE_RE, FIGHTERS, STAGES, defaultLoadout } from "@p1/shared";
+import { LocalDriver } from "../game/driver.ts";
+import { unlockAudio } from "../lib/audio.ts";
+import { useSettings } from "../lib/settings.ts";
+import { playerName, signIn, signOut, signUp, supabase, useAuth } from "../lib/supabase.ts";
+import { createRoom, findMatch, joinRoom, leaveOnline, useOnline } from "../net/online.ts";
+import { useUi, type Screen } from "../store.ts";
+import Arena from "./Arena.tsx";
+import { MOVES } from "./Fight.tsx";
+import { Btn, Chips, Page, useArrows } from "./ui.tsx";
+
+export function MainMenu() {
+  const go = useUi((s) => s.go), auth = useAuth(), [n, setN] = useState(0), err = useOnline((s) => s.error); useArrows();
+  const driver = useMemo(() => new LocalDriver({ loadouts: [defaultLoadout("player1"), defaultLoadout(ARCHETYPES[1 + (n % 3)])], names: ["", ""], stage: STAGES[n % 3], cpu: "hard", attract: true, onOver: () => setTimeout(() => setN((x) => x + 1), 1500) }), [n]);
+  const items: [string, Screen][] = [["PLAY ONLINE", "online"], ["PRIVATE MATCH", "private"], ["CHARACTER SELECT", "select"], ["CHARACTER CREATOR", "creator"], ["PRACTICE MODE", "practice"], ["HOW TO PLAY", "howto"], ["SETTINGS", "settings"]];
+  return <div className="title"><Arena key={n} driver={driver} hud={false} /><div className="titlebox"><h1><span>16-BIT</span><small>ARCADE</small></h1>{err && <p className="notice" role="alert">{err}</p>}<nav className="menu">{items.map(([t, s], i) => <Btn key={s} autoFocus={i === 0} onClick={() => { unlockAudio(); go(s); }}>{t}</Btn>)}</nav></div><button type="button" className="who" onClick={() => go("account")}>{auth.userId ? auth.username : `${playerName()} / SIGN IN`}</button></div>;
+}
+export function OnlineScreen() {
+  const { status, waiting, error } = useOnline(), [s, setS] = useState(0), go = useUi((x) => x.go), once = useRef(false);
+  useEffect(() => { if (once.current) return; once.current = true; void findMatch(); }, []);
+  useEffect(() => { setS(0); const t = setInterval(() => setS((x) => x + 1), 1000); return () => clearInterval(t); }, [status]);
+  const text = error || { idle: "", connecting: "CONNECTING...", searching: "FINDING OPPONENT...", found: "OPPONENT FOUND!", timeout: "NOBODY IS QUEUED RIGHT NOW", "in-room": "MATCH READY!", lost: "CONNECTION LOST" }[status], busy = status === "searching" || status === "connecting";
+  return <Page title="PLAY ONLINE" back={() => { go("menu"); void leaveOnline(); }}><section className="search"><div className={`vs ${busy ? "spin" : ""}`}>VS</div><p className="status" role="status">{text}</p>{status === "searching" && <p className="hint">{s} S / {waiting} {waiting === 1 ? "PLAYER" : "PLAYERS"} IN QUEUE</p>}<div className="row">{busy || status === "found" ? <Btn kind="ghost" onClick={() => { go("menu"); void leaveOnline(); }}>CANCEL</Btn> : <><Btn kind="gold" onClick={() => void findMatch()}>SEARCH AGAIN</Btn><Btn onClick={() => { void leaveOnline(); go("private"); }}>INVITE A FRIEND</Btn><Btn onClick={() => { void leaveOnline(); go("practice"); }}>PRACTICE</Btn></>}</div></section></Page>;
+}
+export function PrivateScreen({ code: initial }: { code?: string }) {
+  const { status, error } = useOnline(), [code, setCode] = useState(initial ?? ""), busy = status === "connecting", ok = CODE_RE.test(code);
+  return <Page title="PRIVATE MATCH" back={() => { useUi.getState().go("menu"); void leaveOnline(); }}>{error && <p className="notice" role="alert">{error}</p>}<div className="cards"><section className="panel"><h2>CREATE ROOM</h2><p>Get a code, send it to a friend, fight.</p><Btn kind="gold" disabled={busy} onClick={() => void createRoom()}>{busy ? "CONNECTING" : "CREATE ROOM"}</Btn></section><form className="panel" onSubmit={(e) => { e.preventDefault(); if (ok) void joinRoom(code); }}><h2>JOIN ROOM</h2><label>ROOM CODE<input className="codein" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={6} value={code} placeholder="------" onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} /></label><button type="submit" className="btn gold" disabled={!ok || busy}>JOIN</button></form></div></Page>;
+}
+export function HowTo() {
+  return <Page title="HOW TO PLAY"><div className="cards"><section className="panel"><h2>CONTROLS</h2><dl className="keys">{MOVES.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}<div><dt>ESC</dt><dd>PAUSE</dd></div></dl><p className="hint">Arrow keys, gamepads and touch work too.</p></section><section className="panel"><h2>FIGHTING</h2><ul><li><b>Combos.</b> Chain light punch, light kick, heavy, then special. Each must connect.</li><li><b>Blocking.</b> Stand to block jump attacks, crouch to block low kicks and sweeps.</li><li><b>Just guard.</b> Block at the last moment to recover fast and strike back.</li><li><b>Counter.</b> Hit an opponent during their attack for 25% more damage.</li><li><b>Stun.</b> Too many hits in a row leaves a fighter dizzy.</li><li><b>Specials.</b> Cost half the POWER bar. Fill it by attacking and defending.</li><li><b>Rounds.</b> Best of three, 99 seconds each.</li></ul></section><section className="panel"><h2>SPECIALS</h2><dl className="keys">{ARCHETYPES.map((a) => <div key={a}><dt>{FIGHTERS[a].special.name}</dt><dd>{FIGHTERS[a].special.blurb}</dd></div>)}</dl></section></div></Page>;
+}
+export function SettingsScreen() {
+  const s = useSettings(); const yes = ["on", "off"] as const;
+  return <Page title="SETTINGS"><section className="panel form"><label className="range">MUSIC<input type="range" min={0} max={1} step={0.05} value={s.music} onChange={(e) => s.set({ music: +e.target.value })} /></label><label className="range">SOUND EFFECTS<input type="range" min={0} max={1} step={0.05} value={s.sfx} onChange={(e) => s.set({ sfx: +e.target.value })} /></label><Chips label="SCREEN SHAKE" value={s.shake ? "on" : "off"} options={yes} onChange={(v) => s.set({ shake: v === "on" })} /><Chips label="TOUCH CONTROLS" value={s.touch} options={["auto", "on", "off"] as const} onChange={(touch) => s.set({ touch })} /><Chips label="SHOW HITBOXES IN PRACTICE" value={s.hitboxes ? "on" : "off"} options={yes} onChange={(v) => s.set({ hitboxes: v === "on" })} /></section></Page>;
+}
+export function AccountScreen() {
+  const a = useAuth(), [mode, setMode] = useState<"in" | "up">("in"), [f, setF] = useState({ email: "", password: "", username: "" }), [msg, setMsg] = useState(""), [busy, setBusy] = useState(false), [hist, setHist] = useState<{ match_result: string; rounds_won: number; id: string }[]>([]);
+  useEffect(() => { if (a.userId) void supabase!.from("match_history").select("id, match_result, rounds_won").eq("player_id", a.userId).order("created_at", { ascending: false }).limit(200).then((r) => setHist(r.data ?? [])); }, [a.userId]);
+  if (a.userId) { const n = (r: string) => hist.filter((h) => h.match_result === r).length; return <Page title="ACCOUNT"><section className="panel form"><h2>{a.username}</h2><p className="score">{n("win")} W / {n("loss")} L / {n("draw")} D</p><p>Your fighters are saved to your account.</p><Btn onClick={() => void signOut()}>SIGN OUT</Btn></section></Page>; }
+  const submit = async (e: React.FormEvent) => { e.preventDefault(); if (mode === "up" && !/^[A-Za-z0-9_-]{3,14}$/.test(f.username)) { setMsg("Usernames are 3 to 14 letters, numbers, - or _."); return; } setBusy(true); const r = mode === "in" ? await signIn(f.email, f.password) : await signUp(f.email, f.password, f.username); setBusy(false); setMsg(r === "CHECK" ? "Almost there. Open the link in the email we sent you." : r); };
+  const field = (k: keyof typeof f, t: string, type = "text", ac = "") => <label>{t}<input required type={type} autoComplete={ac} minLength={k === "password" ? 8 : undefined} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>;
+  return <Page title="ACCOUNT"><div className="cards"><section className="panel form"><h2>GUEST</h2><label>PLAYER NAME<input maxLength={14} value={a.guest} onChange={(e) => a.setGuest(e.target.value)} /></label><p className="hint">Guests can play every mode. Fighters stay on this device.</p></section>
+    {supabase ? <form className="panel form" onSubmit={(e) => void submit(e)}><Chips label="ACCOUNT" value={mode} options={["in", "up"] as const} names={{ in: "SIGN IN", up: "REGISTER" }} onChange={(m) => { setMode(m); setMsg(""); }} />{mode === "up" && field("username", "USERNAME", "text", "username")}{field("email", "EMAIL", "email", "email")}{field("password", "PASSWORD", "password", mode === "in" ? "current-password" : "new-password")}{msg && <p className="notice" role="alert">{msg}</p>}<button type="submit" className="btn gold" disabled={busy}>{mode === "in" ? "SIGN IN" : "CREATE ACCOUNT"}</button></form> : <section className="panel form"><h2>ACCOUNTS ARE OFF</h2><p>This copy of the game has no Supabase project connected, so there is nothing to sign in to yet.</p></section>}</div></Page>;
+}
