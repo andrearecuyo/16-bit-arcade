@@ -7,5 +7,6 @@ export default defineConfig({
   plugins: [react()],
   server: { port: 5173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  build: { target: "es2022", chunkSizeWarningLimit: 1900 },
+  // The engine rarely changes, so it gets its own long-lived file.
+  build: { target: "es2022", chunkSizeWarningLimit: 1400, rolldownOptions: { output: { codeSplitting: { groups: [{ name: "phaser", test: /node_modules[\\/].*phaser/ }] } } } },
 });

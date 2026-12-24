@@ -2,9 +2,27 @@
 
 Automatic log of every change in this repository, from the first commit to the latest. Newest first. Log only: to see what a change did run `git show <hash>`; to get the code as it was then run `git checkout <hash>`. Regenerate with `pnpm commit-log` (an entry appears once its commit exists, so the newest commit shows up the next time the log is regenerated).
 
-Commits listed: 1
+Commits listed: 2
 
 ## 2026-12-23
+
+### `7ed80a9` 18:11 - Add the commit log
+
+Author: Andrea Recuyo | Full hash: `7ed80a9ad0ec3b70eb652082a98756aeb5ef14f0`
+
+Changed: 1 file, +54 / -0 lines
+
+<details><summary>Details</summary>
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+
+</details>
+
+<details><summary>Files</summary>
+
+- docs/commit-log.md
+
+</details>
 
 ### `3d2d3b8` 18:11 - Add 16-BIT ARCADE, an online 1v1 fighting game
 

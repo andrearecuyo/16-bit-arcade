@@ -7,6 +7,8 @@ export const Seat = schema({
   occupied: t.boolean().default(false),
   connected: t.boolean().default(false),
   ready: t.boolean().default(false),
+  /** said yes to the final setup */
+  agreed: t.boolean().default(false),
   loaded: t.boolean().default(false),
   rematch: t.boolean().default(false),
   /** Validated loadout as JSON. Changes rarely, so one string is cheaper than dozens of synced fields. */
@@ -21,6 +23,7 @@ export const LobbyState = schema({
   code: t.string().default(""),
   isPrivate: t.boolean().default(false),
   stage: t.string().default(""),
+  time: t.string().default(""),
   countdown: t.uint8().default(0),
   paused: t.boolean().default(false),
   reconnectLeft: t.uint8().default(0),

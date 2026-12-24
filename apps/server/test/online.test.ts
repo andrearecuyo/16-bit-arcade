@@ -13,9 +13,10 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 interface P { room: Room<any, any>; snaps: SnapMsg[]; st: () => any; fight: () => ReturnType<typeof unpackFight> }
 const wrap = (room: Room<any, any>): P => { const snaps: SnapMsg[] = []; room.onMessage("snap", (m: SnapMsg) => { snaps.push(m); }); room.onMessage("ping", () => room.send("pong")); return { room, snaps, st: () => room.state, fight: () => unpackFight(snaps.at(-1)!.s) }; };
 const pair = async () => { const a = wrap(await new Client(url).create(ROOM_FIGHT, { name: "ann" })); const b = wrap(await new Client(url).joinById(a.room.roomId, { name: "bob" })); await until(() => a.st()?.phase === "select" && b.st()?.phase === "select"); return [a, b] as const; };
+const agree = async (a: P, b: P) => { await until(() => a.st().phase === "agree" && b.st().phase === "agree", 9000, "setup offered"); a.room.send("agree", { ok: true }); b.room.send("agree", { ok: true }); await until(() => a.st().phase === "starting" && b.st().phase === "starting", 9000, "both agreed"); };
 const begin = async (a: P, b: P, x = "player1", y = "titan") => {
   a.room.send("select", { loadout: { archetype: x }, stage: "neon", ready: true }); b.room.send("select", { loadout: { archetype: y }, stage: "neon", ready: true });
-  await until(() => a.st().phase === "starting"); a.room.send("loaded"); b.room.send("loaded"); await until(() => a.st().phase === "fighting" && a.snaps.length && b.snaps.length);
+  await agree(a, b); a.room.send("loaded"); b.room.send("loaded"); await until(() => a.st().phase === "fighting" && a.snaps.length && b.snaps.length);
 };
 const live = (p: P) => until(() => p.fight().phase === "fight", 6000, "round live");
 const hold = async (p: P, bits: number, n: number, from: number) => { for (let i = 1; i <= n; i++) { p.room.send("in", { s: from + i, b: [bits] }); await wait(15); } return from + n; };
@@ -25,9 +26,17 @@ describe.concurrent("online", () => {
     const [a, b] = await pair();
     expect(a.room.roomId).toMatch(CODE_RE); expect(a.st().isPrivate).toBe(true); expect(a.st().seats[1].name).toBe("bob");
     a.room.send("select", { loadout: { archetype: "shadow" }, stage: "dragon", ready: true }); await until(() => b.st().seats[0].ready); expect(b.st().phase).toBe("select");
-    b.room.send("select", { loadout: { archetype: "shadow" }, stage: "dragon", ready: true }); await until(() => b.st().phase === "starting"); expect([a.st().stage, b.st().stage]).toEqual(["dragon", "dragon"]);
+    b.room.send("select", { loadout: { archetype: "shadow" }, stage: "dragon", ready: true }); await agree(a, b); expect([a.st().stage, b.st().stage]).toEqual(["dragon", "dragon"]);
     a.room.send("loaded"); b.room.send("loaded"); await until(() => a.st().phase === "fighting");
     await b.room.leave(); await until(() => a.st().phase === "finished"); expect(a.st().winner).toBe(0); expect(a.st().notice).toContain("LEFT"); await a.room.leave();
+  }, 20000);
+  it("nothing starts until both accept the same setup, and either side can reopen it", async () => {
+    const [a, b] = await pair(), pick = (p: P, archetype: string, stage: string) => p.room.send("select", { loadout: { archetype }, stage, ready: true });
+    a.room.send("agree", { ok: true }); pick(a, "zahara", "random"); pick(b, "marina", "petra"); await until(() => a.st().phase === "agree" && b.st().phase === "agree");
+    expect([a.st().stage, b.st().stage]).toEqual(["petra", "petra"]); expect(a.st().time).toBe(b.st().time); expect(a.st().seats[0].agreed).toBe(false);
+    a.room.send("agree", { ok: true }); a.room.send("select", { loadout: { archetype: "titan" }, ready: true }); a.room.send("loaded"); await until(() => b.st().seats[0].agreed); await wait(200); expect(b.st().phase).toBe("agree"); expect(b.st().seats[0].loadout).toContain("zahara");
+    b.room.send("agree", { ok: false }); await until(() => a.st().phase === "select"); expect(a.st().notice).toContain("bob WANTS"); expect(a.st().seats[0].ready || a.st().seats[0].agreed).toBe(false);
+    pick(a, "zero", "empire"); pick(b, "draeven", "empire"); await agree(a, b); expect(b.st().stage).toBe("empire"); expect(JSON.parse(b.st().seats[0].loadout).archetype).toBe("zero"); await a.room.leave(); await b.room.leave();
   }, 20000);
   it("wrong codes and third players are refused", async () => {
     await expect(new Client(url).joinById("ZZZZZZ", {})).rejects.toThrow();

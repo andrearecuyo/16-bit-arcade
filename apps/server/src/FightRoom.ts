@@ -1,7 +1,7 @@
 import { randomInt, randomBytes } from "node:crypto";
 import { Room, ServerError, matchMaker, type AuthContext, type Client } from "@colyseus/core";
 import {
-  CODE_CHARS, InputQueue, RECONNECT_SECONDS, STAGES, TICK_RATE, cleanName, createFight, defaultLoadout, packFight, sanitizeLoadout, stepFight,
+  CODE_CHARS, InputQueue, RECONNECT_SECONDS, STAGES, STAGE_INFO, TICK_RATE, cleanName, createFight, fighterUnlocked, defaultLoadout, packFight, sanitizeLoadout, stepFight,
   type FightEvent, type FightState, type Loadout, type RoomPhase, type SnapMsg, type StageId,
 } from "@p1/shared";
 import { recordEnd, recordStart, verifyToken, type Identity } from "./db.ts";
@@ -50,11 +50,17 @@ export class FightRoom extends Room<{ state: LobbyState }> {
     on("sync", (i, m) => this.queues[i].reset(Number.isInteger(m?.seq) && m.seq >= 0 ? m.seq : 0));
     on("select", (i, m) => this.select(i, m));
     on("unready", (i) => { if (this.state.phase === "select") this.state.seats[i].ready = false; });
+    on("agree", (i, m) => {
+      if (this.state.phase !== "agree") return;
+      if (m?.ok !== true) { this.toSelect(`${this.state.seats[i].name} WANTS TO CHANGE THE SETUP`); return; }
+      this.state.seats[i].agreed = true;
+      this.startIfAgreed();
+    });
     on("loaded", (i) => { if (this.state.phase === "starting") this.state.seats[i].loaded = true; });
     on("rematch", (i) => {
       if (this.state.phase !== "finished" || !this.full) return;
       this.state.seats[i].rematch = true;
-      if (this.state.seats.every((s) => s.rematch)) this.start();
+      if (this.state.seats.every((s) => s.rematch)) this.start(); // both already agreed to this setup
     });
     on("lobby", () => { if (this.state.phase === "finished") this.full ? this.toSelect() : this.toWaiting(this.state.notice); });
     on("pong", (i) => { this.state.seats[i].ping = Math.min(9999, Math.round(performance.now() - this.pingSent)); });
@@ -91,6 +97,7 @@ export class FightRoom extends Room<{ state: LobbyState }> {
     this.state.seats[i].connected = true;
     this.queues[i].reset();
     if (this.state.seats.every((s) => !s.occupied || s.connected)) { this.state.paused = false; this.state.reconnectLeft = 0; }
+    this.startIfAgreed();
     if (this.fight) client.send("snap", this.snapshot([]));
   }
 
@@ -101,7 +108,7 @@ export class FightRoom extends Room<{ state: LobbyState }> {
     if ((phase === "fighting" || phase === "starting") && this.full) this.finish(1 - i, "forfeit", `${name} LEFT THE MATCH`);
     this.clearSeat(i as 0 | 1);
     this.state.seats.forEach((s) => (s.rematch = false));
-    if (phase === "select") this.toWaiting(`${name} LEFT`);
+    if (phase === "select" || phase === "agree") this.toWaiting(`${name} LEFT`);
     else if (phase === "finished") this.state.notice = `${name} LEFT`;
   }
 
@@ -112,28 +119,35 @@ export class FightRoom extends Room<{ state: LobbyState }> {
   private seatOf(c: Client) { return this.state.seats.findIndex((s) => s.occupied && s.sessionId === c.sessionId); }
   private clearSeat(i: 0 | 1) {
     const s = this.state.seats[i];
-    s.sessionId = s.name = s.loadout = s.stageVote = ""; s.occupied = s.connected = s.ready = s.loaded = s.rematch = false; s.ping = 0;
+    s.sessionId = s.name = s.loadout = s.stageVote = ""; s.occupied = s.connected = s.ready = s.agreed = s.loaded = s.rematch = false; s.ping = 0;
     this.pauseUsed[i] = 0;
   }
   private toWaiting(notice = "") {
     this.fight = null; this.state.phase = "waiting"; this.state.notice = notice; this.state.paused = false;
-    this.state.seats.forEach((s) => { s.ready = s.loaded = s.rematch = false; });
+    this.state.seats.forEach((s) => { s.ready = s.agreed = s.loaded = s.rematch = false; });
   }
-  private toSelect() { this.toWaiting(); this.state.phase = "select"; }
+  private toSelect(notice = "") { this.toWaiting(notice); this.state.phase = "select"; }
 
   private select(i: 0 | 1, m: any) {
     if (this.state.phase !== "select" && this.state.phase !== "waiting") return;
     const l = sanitizeLoadout(m?.loadout, SHEET_HOST), s = this.state.seats[i];
     this.loadouts[i] = l; s.loadout = JSON.stringify(l);
-    s.stageVote = STAGES.includes(m?.stage) ? m.stage : "";
-    s.ready = m?.ready === true && this.state.phase === "select";
-    if (this.full && this.state.seats.every((x) => x.ready)) this.start();
+    s.stageVote = m?.stage === "random" || STAGES.includes(m?.stage) ? m.stage : "";
+    const open = fighterUnlocked(l.archetype, { xp: this.who[i].xp ?? 0, unlocked: this.who[i].unlocked ?? [] });
+    s.ready = m?.ready === true && this.state.phase === "select" && open;
+    if (m?.ready === true && !open) this.state.notice = `${l.name} IS STILL LOCKED FOR ${s.name}`;
+    if (this.full && this.state.seats.every((x) => x.ready)) this.propose();
   }
 
   // ---------- match ----------
+  /** Both are ready: put one complete setup on the table. Nothing starts until both say yes to it. */
+  private propose() {
+    const votes = this.state.seats.map((s) => s.stageVote).filter((v) => v && v !== "random") as StageId[], stage = votes.length ? votes[randomInt(votes.length)] : STAGES[randomInt(STAGES.length)], times = STAGE_INFO[stage].times;
+    this.state.stage = stage; this.state.time = times[randomInt(times.length)]; this.state.notice = "";
+    this.state.seats.forEach((s) => (s.agreed = false)); this.state.phase = "agree";
+  }
+  private startIfAgreed() { if (this.state.phase === "agree" && this.state.seats.every((s) => s.agreed && s.connected)) this.start(); }
   private start() {
-    const votes = this.state.seats.map((s) => s.stageVote).filter(Boolean) as StageId[];
-    this.state.stage = votes.length ? votes[randomInt(votes.length)] : STAGES[randomInt(STAGES.length)];
     this.state.seats.forEach((s) => { s.loaded = false; s.rematch = false; });
     this.state.winner = -1; this.state.notice = ""; this.state.matchNo++; this.state.countdown = COUNTDOWN; this.state.phase = "starting";
     this.wait = 0; this.pauseUsed = [0, 0]; this.fight = null;
@@ -146,7 +160,7 @@ export class FightRoom extends Room<{ state: LobbyState }> {
     this.state.paused = !this.state.seats.every((s) => s.connected);
     this.updateReconnectLeft();
     this.matchId = recordStart({
-      roomId: this.roomId, players: [{ ...this.who[0] }, { ...this.who[1] }], characters: [this.loadouts[0].name, this.loadouts[1].name], stage: this.state.stage, mode: this.state.isPrivate ? "private" : "public",
+      roomId: this.roomId, players: [{ ...this.who[0] }, { ...this.who[1] }], characters: [this.loadouts[0].name, this.loadouts[1].name], stage: this.state.stage, time: this.state.time, mode: this.state.isPrivate ? "private" : "public",
     });
     this.broadcast("snap", this.snapshot([]));
   }
@@ -169,9 +183,9 @@ export class FightRoom extends Room<{ state: LobbyState }> {
     if (played) void this.persistEnd(winner, status);
   }
   private async persistEnd(winner: number, status: "completed" | "forfeit" | "abandoned") {
-    const players: [Identity, Identity] = [{ ...this.who[0] }, { ...this.who[1] }], rounds: [number, number] = [this.fight?.p[0].wins ?? 0, this.fight?.p[1].wins ?? 0];
-    const id = await this.matchId;
-    if (id) await recordEnd(id, players, winner, rounds, status);
+    const rounds: [number, number] = [this.fight?.p[0].wins ?? 0, this.fight?.p[1].wins ?? 0];
+    const fighters = this.loadouts.map((l) => ({ archetype: l.archetype, costume: l.costume })), mode = this.state.isPrivate ? "private" : "public", id = await this.matchId;
+    if (id) await recordEnd(id, winner, rounds, status, fighters, mode);
   }
 
   private updateReconnectLeft() {

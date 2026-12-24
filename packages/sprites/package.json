@@ -9,8 +9,10 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "fit-boxes": "tsx scripts/fit-boxes.ts",
     "typecheck": "tsc -p .",
-    "test": "vitest run --passWithNoTests"
+    "test": "vitest run --passWithNoTests",
+    "assets": "tsx scripts/export-assets.ts"
   },
   "dependencies": {
     "@p1/shared": "workspace:*"

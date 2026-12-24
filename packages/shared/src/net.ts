@@ -1,4 +1,4 @@
-import { IN, INPUT_MASK } from "./constants.ts";
+import { ATTACK_MASK, INPUT_MASK } from "./constants.ts";
 import type { FightEvent, PackedFight } from "./sim.ts";
 import { cloneFight, stepFight, unpackFight, type FightState } from "./sim.ts";
 
@@ -8,7 +8,7 @@ export const RECONNECT_SECONDS = 25;
 export const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
 
-export const ROOM_PHASES = ["waiting", "select", "starting", "fighting", "finished"] as const;
+export const ROOM_PHASES = ["waiting", "select", "agree", "starting", "fighting", "finished"] as const;
 export type RoomPhase = (typeof ROOM_PHASES)[number];
 
 /** Client to server: consecutive inputs, the last one numbered `seq`. */
@@ -16,7 +16,7 @@ export interface InputMsg { s: number; b: number[] }
 /** Server to client: full state, last input consumed per player, bits held per player, queue depth, events since the last snapshot. */
 export interface SnapMsg { s: PackedFight; a: [number, number]; h: [number, number]; q: [number, number]; e: FightEvent[] }
 
-const EDGES = IN.LP | IN.HP | IN.LK | IN.HK | IN.SPECIAL;
+const EDGES = ATTACK_MASK;
 /** Per-player input queue on the server. One input is consumed per tick, so sending faster never moves a player faster. */
 export class InputQueue {
   private q: number[] = []; seq = 0; held = 0; starved = 0;

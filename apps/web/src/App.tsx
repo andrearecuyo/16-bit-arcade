@@ -7,8 +7,9 @@ import { resumeOnline, useOnline } from "./net/online.ts";
 import { useUi } from "./store.ts";
 import { CreatorScreen } from "./screens/Creator.tsx";
 import { OnlineFight, PracticeFight } from "./screens/Fight.tsx";
-import { AccountScreen, HowTo, MainMenu, OnlineScreen, PrivateScreen, SettingsScreen } from "./screens/Menus.tsx";
-import { LobbyScreen, PracticeScreen, SelectScreen } from "./screens/Select.tsx";
+import { AccountScreen, HowTo, LeaderboardScreen, MainMenu, OnlineScreen, PrivateScreen, SettingsScreen } from "./screens/Menus.tsx";
+import { ShowcaseScreen } from "./screens/Showcase.tsx";
+import { LobbyScreen, PracticeScreen, SelectScreen, StageScreen } from "./screens/Select.tsx";
 
 export function App() {
   const { screen, go } = useUi(), online = useOnline(), [invite, setInvite] = useState(""), [boot, setBoot] = useState(true), once = useRef(false);
@@ -24,7 +25,7 @@ export function App() {
   // An active room always wins over the menu screens.
   if (online.lobby) return online.driver ? <OnlineFight /> : <LobbyScreen />;
   switch (screen) {
-    case "online": return <OnlineScreen />; case "private": return <PrivateScreen code={invite} />; case "select": return <SelectScreen />; case "practice": return <PracticeScreen />; case "fight": return <PracticeFight />;
-    case "creator": return <CreatorScreen />; case "howto": return <HowTo />; case "settings": return <SettingsScreen />; case "account": return <AccountScreen />; default: return <MainMenu />;
+    case "online": return <OnlineScreen />; case "private": return <PrivateScreen code={invite} />; case "select": return <SelectScreen />; case "practice": return <PracticeScreen />; case "stage": return <StageScreen />; case "leaderboard": return <LeaderboardScreen />; case "fight": return <PracticeFight />;
+    case "showcase": return <ShowcaseScreen />; case "creator": return <CreatorScreen />; case "howto": return <HowTo />; case "settings": return <SettingsScreen />; case "account": return <AccountScreen />; default: return <MainMenu />;
   }
 }

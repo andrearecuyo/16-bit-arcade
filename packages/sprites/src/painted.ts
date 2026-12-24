@@ -9,7 +9,7 @@ import { MAT, NAMES, TONES, colorsFor, lookFor } from "./wardrobe.ts";
 
 /** Picture pixels per sprite pixel. */
 const SCALE = 7.5;
-const LAYER_OF: Record<string, Layer> = { ink: "base", skin: "base", white: "clothing", mouth: "base", eye: "base", hair: "hair", top: "clothing", trim: "clothing", pants: "clothing", gloves: "clothing", boots: "clothing", jacket: "clothing", accent: "accessory" };
+const LAYER_OF: Record<string, Layer> = { ink: "base", skin: "base", white: "clothing", mouth: "base", eye: "base", hair: "hair", top: "clothing", trim: "clothing", pants: "clothing", gloves: "clothing", boots: "clothing", jacket: "clothing", accent: "accessory", cape: "accessory", weapon: "accessory" };
 const lum = (c: RGB) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
 
 const D = Math.PI / 180;
@@ -84,32 +84,42 @@ export function drawPainted(r: Raster, a: Appearance, p: Pose, ox: number, oy: n
   const hF = on(J.hipFront, pelvisTilt), hB = on(J.hipBack, pelvisTilt), narrow = Math.min(1, Math.abs(p.LF[0] - p.RF[0]) / 50), mid = (hF[0] + hB[0]) / 2, squeeze = (h: V): V => [mid + (h[0] - mid) * (0.45 + 0.55 * narrow), h[1]];
 
   // ---- arms ----
-  const arm = (s: V, h: V, palm: boolean, front: boolean) => {
+  const gun = a.weapon === "cannon", both = a.weapon === "blades";
+  /** A held weapon turns with the pose, a cannon is part of the arm. */
+  const wield = (hand: V, dir: number, front = false) => { if (look.parts.weapon) place("weapon", [0, 0], hand, gun ? dir : (front && both && p.wp > 90 ? 62 : p.wp) + p.rot); };
+  const arm = (s: V, h: V, palm: boolean, front: boolean, armed = false) => {
     const t = add(s, rot([h[0] * 0.85, h[1] * 0.85], p.rot)), d = Math.hypot(t[0] - s[0], t[1] - s[1]) || 1, max = L.upper + L.fore, end: V = d > max ? [s[0] + ((t[0] - s[0]) / d) * max, s[1] + ((t[1] - s[1]) / d) * max] : t, el = bend(s, end, L.upper, L.fore, rot([front ? 0.4 : -0.45, -1], p.rot)), dir = angle([end[0] - el[0], end[1] - el[1]]);
     bone("armUpper", J.shFront, J.elbow, s, el, look.arm);
+    if (armed && gun) { bone("armLower", J.elbow, J.wrist, el, end, look.arm); wield(end, dir); place("pad", J.shFront, add(s, rot([front ? 1.5 : -1, -0.5], tilt)), tilt, look.torso * 0.78, 0, look.torso * 0.78); return; }
+    if (armed) { wield(add(end, rot([4.5, 0], dir)), dir, front); palm = false; }
     if (palm) place("palm", J.wrist, end, dir, look.hand, 0, look.hand); else place("fist", [398, 512], add(end, rot([-1, 0], dir)), dir - 90, look.hand, 0, look.hand);
     bone("armLower", J.elbow, J.wrist, el, end, look.arm);
     place("pad", J.shFront, add(s, rot([front ? 1.5 : -1, -0.5], tilt)), tilt - (front ? 10 : 0), look.torso * 0.78, 0, look.torso * 0.78);
   };
 
   const hang = (p.rot ? p.rot * 0.75 : headTilt * 0.35), crown = (j: readonly number[]) => on(j, headTilt, neck, J.neck);
+  if (look.parts.wing) { const beat = p.sway * 1.4 + (p.hy > 43 ? 10 : 0); place("wing", [500, 440], add(shB, rot([5, 1], tilt)), tilt - 16 - beat, 0.86, 0, 0.86); place("wing", [500, 440], add(shB, rot([-2, 0], tilt)), tilt + 6 + beat); }
+  place("cape", [540, 420], neck, p.rot * 0.75 + tilt * 0.3 - p.sway * 1.7, look.torso, 0, 1);
   if (a.jacket === "longcoat") place("coat", J.waist, waist, p.rot * 0.8 + tilt * 0.2 - p.sway * 1.2, look.torso);
   const cut = Math.max(0.55, Math.min(1.12, 0.5 + a.hair.length * 0.59)), at = (n: string, j: readonly number[], deg: number) => place(n, j, on(j, headTilt, neck, J.neck), deg);
   place("hairFront", J.hairFront, crown(J.hairFront), hang - p.sway * 1.1, cut, 90); place("hairBack", J.hairBack, crown(J.hairBack), hang - p.sway * 1.6, cut, 90);
   place("pony", [472, 314], crown([472, 314]), hang - p.sway * 3, cut, 70); at("bandTail", [480, 332], hang - p.sway * 3); place("scarfTail", [506, 420], neck, tilt * 0.4 + p.rot * 0.4 - p.sway * 2.4); place("hood", J.neck, neck, tilt, look.torso);
   // A rear-hand punch turns the shoulders: that arm then reaches from the front one.
   const turned = !p.guard && !p.front && p.R[0] > p.L[0] + 2 && Math.abs(p.rot) < 30, [fL, fP, bR, bP] = turned ? [p.R, p.palmR, p.L, p.palmL] : [p.L, p.palmL, p.R, p.palmR];
+  // The weapon is in the rear hand, the cannon on the leading arm.
+  const armed = !!look.parts.weapon, frontArmed = armed && (both || gun !== turned), rearArmed = armed && (both || gun === turned);
   // A rear hand held close to the body is the picture's raised fist.
   const guard = p.guard || (!p.front && !turned && !bP && Math.abs(p.rot) < 30 && bR[0] >= -1 && bR[0] < 14 && bR[1] > -9 && bR[1] < 9);
-  const near = () => (guard ? (place("guardArm", J.shBack, shB, tilt + (p.guard ? (p.R[1] + 11) * 1.2 : 0), look.hand, 0, look.hand), place("pad", J.shFront, add(shB, rot([-1, 0], tilt)), tilt, look.torso * 0.78, 0, look.torso * 0.78)) : arm(shB, bR, bP, false)), behind = !guard && bR[0] < 0;
+  const near = () => (guard && !(rearArmed && gun) ? (rearArmed ? wield(add(shB, rot(unit(J.shBack, [402, 478]), tilt)), 0) : 0, place("guardArm", J.shBack, shB, tilt + (p.guard ? (p.R[1] + 11) * 1.2 : 0), look.hand, 0, look.hand), place("pad", J.shFront, add(shB, rot([-1, 0], tilt)), tilt, look.torso * 0.78, 0, look.torso * 0.78)) : arm(shB, bR, bP, false, rearArmed)), behind = !guard && bR[0] < 0;
   if (behind) near();
   leg(squeeze(hF), p.LF, p.la, false); leg(squeeze(hB), p.RF, p.ra, planted);
   place("pelvis", J.pelvis, hip, pelvisTilt, look.torso);
   place("torso", J.waist, waist, tilt, look.torso);
+  place("tasset", J.pelvis, hip, pelvisTilt - p.sway * 0.5, look.torso);
   place("tail", J.tail, on(J.tail, pelvisTilt), p.rot * 0.7 - p.sway * 2.2);
-  place("scarf", J.neck, neck, tilt, look.torso);
+  place("capeTop", J.neck, neck, tilt, look.torso); place("scarf", J.neck, neck, tilt, look.torso);
   place(p.face === "hurt" || p.face === "closed" ? "headHurt" : p.face === "shout" ? "headShout" : "head", J.neck, neck, headTilt, look.head, 0, look.head);
-  arm(shF, fL, fP, true);
+  arm(shF, fL, fP, true, frontArmed);
   if (!behind) near();
 
   // Close the outline where a cut edge has none.

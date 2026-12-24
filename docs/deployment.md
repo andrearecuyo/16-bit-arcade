@@ -4,7 +4,8 @@ Order: Supabase, Railway, Vercel, then back to Railway for the allowed site. Pus
 
 ## 1. Supabase
 1. Create a project at supabase.com.
-2. SQL Editor: run `supabase/migrations/20261223000001_init.sql`, then `20261223000002_storage.sql`. (Or `npx supabase link` and `npx supabase db push`.)
+2. SQL Editor: run the three files in `supabase/migrations` in this order: `20261223000001_init.sql`, `20261223000002_storage.sql`, `20261224000001_world_warriors.sql`. (Or `npx supabase link` and `npx supabase db push`.)
+   If the first two were already run, run only the third. Run it before deploying the new game server, which needs it to store results.
 3. Authentication > URL Configuration: set Site URL to the Vercel address once you have it.
 4. Project Settings > API: note the URL, the `anon` key and the `service_role` key.
 
@@ -33,7 +34,7 @@ Railway variable `ALLOWED_ORIGINS=https://16-bit-arcade.vercel.app`. Separate se
 | `VITE_SUPABASE_ANON_KEY` | Vercel | no | Public key, protected by the security rules |
 | `PORT` | Railway | no | Set by Railway |
 | `SUPABASE_URL` | Railway | no | Same project |
-| `SUPABASE_SERVICE_ROLE_KEY` | Railway | **yes** | Writes match results. Never give it a `VITE_` name |
+| `SUPABASE_SERVICE_ROLE_KEY` | Railway | **yes** | Writes match results, records and ratings. Never give it a `VITE_` name |
 | `ALLOWED_ORIGINS` | Railway | no | Sites that may connect |
 | `INTERNAL_KEY` | Railway | **yes** | Only for several server instances |
 

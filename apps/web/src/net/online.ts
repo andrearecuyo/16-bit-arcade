@@ -6,11 +6,11 @@ import { accessToken, playerName } from "../lib/supabase.ts";
 
 const SERVER = (import.meta.env.VITE_GAME_SERVER_URL as string | undefined) || `${location.protocol}//${location.hostname}:2567`;
 const client = new Client(SERVER);
-export interface SeatView { sessionId: string; name: string; guest: boolean; occupied: boolean; connected: boolean; ready: boolean; loaded: boolean; rematch: boolean; loadout: string; stageVote: string; ping: number }
-export interface LobbyView { phase: RoomPhase; code: string; isPrivate: boolean; stage: StageId | ""; countdown: number; paused: boolean; reconnectLeft: number; winner: number; notice: string; matchNo: number; seats: SeatView[] }
+export interface SeatView { sessionId: string; name: string; guest: boolean; occupied: boolean; connected: boolean; ready: boolean; agreed: boolean; loaded: boolean; rematch: boolean; loadout: string; stageVote: string; ping: number }
+export interface LobbyView { phase: RoomPhase; code: string; isPrivate: boolean; stage: StageId | ""; time: string; countdown: number; paused: boolean; reconnectLeft: number; winner: number; notice: string; matchNo: number; seats: SeatView[] }
 type Status = "idle" | "connecting" | "searching" | "found" | "timeout" | "in-room" | "lost";
-interface Online { status: Status; error: string; waiting: number; lobby: LobbyView | null; me: 0 | 1; driver: OnlineDriver | null; dropped: boolean }
-const INIT: Online = { status: "idle", error: "", waiting: 0, lobby: null, me: 0, driver: null, dropped: false };
+interface Online { status: Status; error: string; waiting: number; lobby: LobbyView | null; me: 0 | 1; driver: OnlineDriver | null; dropped: boolean; roomId: string }
+const INIT: Online = { status: "idle", error: "", waiting: 0, lobby: null, me: 0, driver: null, dropped: false, roomId: "" };
 export const useOnline = create<Online>(() => INIT);
 const set = useOnline.setState, get = useOnline.getState;
 
@@ -30,10 +30,10 @@ function enter(r: Room<any, any>) {
     if (room !== r) return; const lobby = st.toJSON() as LobbyView; if (!lobby.seats) return; lobby.seats = lobby.seats.map((s) => ({ ...s }));
     const me = Math.max(0, lobby.seats.findIndex((s) => s.sessionId === r.sessionId)) as 0 | 1, old = get(); let driver = old.driver;
     const active = lobby.phase === "starting" || lobby.phase === "fighting";
-    if (active && (!driver || old.lobby?.matchNo !== lobby.matchNo)) { driver?.dispose(); const l = lobby.seats.map((s) => parseLoadout(s.loadout) ?? sanitizeLoadout({})) as [Loadout, Loadout]; driver = new OnlineDriver(r, me, l, [lobby.seats[0].name, lobby.seats[1].name], lobby.stage as StageId); }
-    if (lobby.phase === "select" || lobby.phase === "waiting") { driver?.dispose(); driver = null; }
+    if (active && (!driver || old.lobby?.matchNo !== lobby.matchNo)) { driver?.dispose(); const l = lobby.seats.map((s) => parseLoadout(s.loadout) ?? sanitizeLoadout({})) as [Loadout, Loadout]; driver = new OnlineDriver(r, me, l, [lobby.seats[0].name, lobby.seats[1].name], lobby.stage as StageId, lobby.time); }
+    if (lobby.phase === "select" || lobby.phase === "agree" || lobby.phase === "waiting") { driver?.dispose(); driver = null; }
     if (driver) driver.paused = lobby.paused || get().dropped;
-    set({ lobby, me, driver, status: "in-room", error: "" });
+    set({ lobby, me, driver, roomId: r.roomId, status: "in-room", error: "" });
   });
   r.onDrop(() => { set({ dropped: true }); const d = get().driver; if (d) d.paused = true; });
   r.onReconnect(() => { keep(r.reconnectionToken); set({ dropped: false }); const d = get().driver; if (d) d.paused = !!get().lobby?.paused; });
@@ -57,5 +57,5 @@ export async function findMatch() {
 export async function leaveOnline() { attempt++; const r = room, q = queue; room = queue = null; keep(null); get().driver?.dispose(); set(INIT); await Promise.allSettled([r?.leave(), q?.leave()]); }
 /** After a page refresh: take the old seat back if the server still holds it. */
 export async function resumeOnline(): Promise<boolean> { let t: string | null = null; try { t = sessionStorage.getItem(TOKEN); } catch { /* private mode */ } if (!t) return false; const n = ++attempt; try { const r = await client.reconnect(t); if (n !== attempt) return false; enter(r); return true; } catch { keep(null); return false; } }
-export const sendRoom = (type: "select" | "unready" | "loaded" | "rematch" | "lobby", payload?: unknown) => room?.send(type, payload);
+export const sendRoom = (type: "select" | "unready" | "agree" | "loaded" | "rematch" | "lobby", payload?: unknown) => room?.send(type, payload);
 export const inviteLink = (code: string) => `${location.origin}/?room=${code}`;

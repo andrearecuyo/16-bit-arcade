@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, expect, it } from "vitest";
+import { ARCHETYPES, ratingChange } from "@p1/shared";
 // Runs the real migrations on real Postgres (in-process), with small stand-ins for the parts Supabase provides.
 const db = new PGlite(), A = "aaaaaaaa-0000-4000-8000-000000000001", B = "bbbbbbbb-0000-4000-8000-000000000002", C = "cccccccc-0000-4000-8000-000000000003";
 const as = async <T,>(uid: string | null, sql: string, role = uid ? "authenticated" : "anon", admin = false) => db.transaction(async (t) => { await t.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: uid, app_metadata: admin ? { role: "admin" } : {} })]); await t.exec(`set local role ${role}`); return (await t.query<T>(sql)).rows; });
@@ -33,3 +34,17 @@ it("players cannot write results, the server can", async () => {
 });
 it("storage folders belong to their user", async () => { await as(A, `insert into storage.objects (bucket_id, name) values ('references', '${A}/c/reference.webp')`); await expect(as(B, `insert into storage.objects (bucket_id, name) values ('sprites', '${A}/c/x.png')`)).rejects.toThrow(/row-level/); expect(await as(B, "select * from storage.objects")).toHaveLength(0); });
 it("profiles cannot be taken over", async () => { expect(await as(B, `update profiles set username = 'hax' where id = '${A}' returning id`)).toHaveLength(0); await expect(as(B, `update profiles set id = '${C}' where id = '${B}'`)).rejects.toThrow(/permission denied/); });
+
+it("a stored result moves experience, records and rating once, and only the server can store it", async () => {
+  const call = (id: string) => `select record_result('${id}', 'completed', 0, '{2,1}', '{zahara,kage}', '{ELITE,ORIGINAL}', '{150,60}') as ok`, start = async (ranked: boolean, b = `'${B}'`) => (await as<{ id: string }>(null, `insert into matches (room_id, player_one_id, player_two_id, player_one_character, player_two_character, ranked) values ('R', '${A}', ${b}, 'ZAHARA', 'KAGE', ${ranked}) returning id`, "service_role"))[0].id, id = await start(true);
+  await expect(as(A, call(id))).rejects.toThrow(/permission denied/);
+  expect(await as(null, call(id), "service_role")).toEqual([{ ok: true }]); expect(await as(null, call(id), "service_role")).toEqual([{ ok: false }]);
+  expect(await as(A, "select xp, wins, losses, streak from player_progress")).toEqual([{ xp: 150, wins: 1, losses: 0, streak: 1 }]); expect(await as(B, "select xp, wins, losses, streak from player_progress")).toEqual([{ xp: 60, wins: 0, losses: 1, streak: 0 }]);
+  expect(await as(A, "select rating, games from ratings")).toEqual([{ rating: 1000 + ratingChange(1000, 1000, 1), games: 1 }]); expect(await as(B, "select rating from ratings")).toEqual([{ rating: 1000 + ratingChange(1000, 1000, 0) }]);
+  const two = await start(true); await as(null, call(two), "service_role"); expect((await as<{ rating: number }>(A, "select rating from ratings"))[0].rating).toBe(1016 + ratingChange(1016, 984, 1));
+  const casual = await start(false, "null"); await as(null, call(casual), "service_role"); expect(await as(A, "select rating, games from ratings")).toEqual([{ rating: 1016 + ratingChange(1016, 984, 1), games: 2 }]);
+  expect(await as(A, "select wins from fighter_records where archetype = 'zahara'")).toEqual([{ wins: 3 }]);
+  const board = await as<{ username: string; place: number }>(null, "select * from leaderboard()"); expect(board.map((r) => r.username)[0]).toBe("ann"); expect(Object.keys(board[0])).not.toContain("player_id");
+  await expect(as(A, "update player_progress set xp = 99999")).rejects.toThrow(/permission denied/); await expect(as(A, `insert into player_unlocks (player_id, item) values ('${A}', 'fighter:zero')`)).rejects.toThrow(/permission denied/);
+});
+it("saved fighters accept all twelve styles and nothing else", async () => { for (const a of ARCHETYPES) await as(A, `insert into characters (owner_id, name, archetype) values ('${A}', 'X', '${a}')`); await expect(as(A, `insert into characters (owner_id, name, archetype) values ('${A}', 'X', 'shadow')`)).rejects.toThrow(/check/); });

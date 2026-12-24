@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent } from "react";
 import { IN } from "@p1/shared";
 import { input } from "../game/input.ts";
 import { touchDevice, useSettings } from "../lib/settings.ts";
-const BTNS: [string, string, number][] = [["LP", "lp", IN.LP], ["HP", "hp", IN.HP], ["LK", "lk", IN.LK], ["HK", "hk", IN.HK], ["GUARD", "bl", IN.BLOCK], ["SPECIAL", "sp", IN.SPECIAL]];
+const BTNS: [string, string, number][] = [["LP", "lp", IN.LP], ["HP", "hp", IN.HP], ["LK", "lk", IN.LK], ["HK", "hk", IN.HK], ["GUARD", "bl", IN.BLOCK], ["SKILL", "sk", IN.SKILL], ["SPECIAL", "sp", IN.SPECIAL], ["ULT", "ul", IN.ULT]];
 export function TouchControls() {
   const mode = useSettings((s) => s.touch), held = useRef(new Map<number, number>()), pad = useRef<HTMLDivElement>(null), [dir, setDir] = useState(0);
   if (mode === "off" || (mode === "auto" && !touchDevice())) return null;

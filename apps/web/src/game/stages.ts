@@ -1,15 +1,10 @@
 import type Phaser from "phaser";
-import { STAGE_W, VIEW_H, VIEW_W, type StageId } from "@p1/shared";
+import { STAGE_INFO, STAGE_W, VIEW_H, VIEW_W, type StageId } from "@p1/shared";
+import { FLOOR, W, cloudStrip, drift, layer, leaves, on, rays, type StageArt } from "./kit.ts";
 import { R, canvas, disc, dither, planks, ridge, rng, type Ctx } from "./paint.ts";
+import { isWorld, world } from "./worlds.ts";
 
-export const FLOOR = 236;
-export interface StageArt { layers: { f: number; canvas: HTMLCanvasElement }[]; animate(s: Phaser.Scene): void; light: number }
-/** Wide enough to cover the view at this parallax factor. */
-const W = (f: number) => VIEW_W + (STAGE_W - VIEW_W) * f;
-const layer = (f: number, draw: (c: Ctx, w: number) => void) => ({ f, canvas: canvas(W(f), VIEW_H, (c) => draw(c, Math.ceil(W(f)))) });
-/** x on screen-space layer f for an object that lives on that layer */
-const on = <T extends Phaser.GameObjects.Components.ScrollFactor & Phaser.GameObjects.Components.Depth>(o: T, f: number, d: number) => { o.setScrollFactor(f, 1); o.setDepth(d); return o; };
-
+export { FLOOR, type StageArt };
 // ---------- 1. Sakura Temple ----------
 function blossom(c: Ctx, x: number, y: number, s: number, seed: number) {
   const r = rng(seed), limb = (x0: number, y0: number, a: number, l: number, w: number, d: number) => { for (let i = 0; i < l; i++) { a += (r() - 0.5) * 0.14; x0 += Math.cos(a); y0 -= Math.sin(a); R(c, "#2c1424", x0 - w / 2 - 1, y0, w + 2, 2); R(c, "#54283a", x0 - w / 2, y0, w, 2); R(c, "#7c4048", x0 - w / 2, y0, Math.max(1, w / 3), 1); } if (d) { limb(x0, y0, a + 0.5 + r() * 0.3, l * 0.72, w * 0.62, d - 1); limb(x0, y0, a - 0.5 - r() * 0.3, l * 0.72, w * 0.62, d - 1); } else tips.push([x0, y0]); }, tips: number[][] = [];
@@ -68,8 +63,8 @@ function sakura(): StageArt {
     on(s.add.particles(0, 0, "px", { x: { min: -20, max: VIEW_W + 120 }, y: -6, lifespan: 9000, speedX: { min: -46, max: -14 }, speedY: { min: 14, max: 34 }, scaleX: { min: 1, max: 1.6 }, scaleY: { min: 0.6, max: 1.2 }, rotate: { start: 0, end: 540 }, tint: [0xffc4d4, 0xf48cac, 0xffe4ec], frequency: 130, advance: 9000 }), 0.5, 40);
     for (const x of [668, 34]) { const g = on(s.add.image(x, 163, "glow"), 1, -5).setTint(0xffa040).setBlendMode("ADD").setScale(1.7).setAlpha(0.5); s.tweens.add({ targets: g, alpha: 0.3, duration: 900 + x, yoyo: true, repeat: -1, ease: "Sine.inOut" }); }
     const sun = on(s.add.image(332, 92, "glow"), 0, -49).setTint(0xff9040).setBlendMode("ADD").setScale(5).setAlpha(0.26); s.tweens.add({ targets: sun, alpha: 0.16, duration: 3200, yoyo: true, repeat: -1 });
-    birds(s);
-  } };
+    drift(s, "skc", { y: 14, h: 40, f: 0.04, depth: -49, speed: 5, alpha: 0.6 }, cloudStrip(["#8c4470", "#e07c5c", "#ffc078"], 5, 78, 9)); rays(s, "skr", 250, 0xffb070, 0.3, -14, 0.12, 4); birds(s);
+  }, front: [layer(1.2, (c, w) => { for (const x of [0, w - 84, 410]) leaves(c, x, 263, 78, 8, ["#4c1838", "#a83c6c", "#f07ca4", "#ffc8d8"], x + 3, 17, 7); })] };
 }
 function birds(s: Phaser.Scene) { for (let i = 0; i < 4; i++) { const b = on(s.add.rectangle(-30 - i * 11, 62 + (i % 2) * 7, 5, 1, 0x3c1c40), 0.05, -48); s.tweens.add({ targets: b, x: VIEW_W + 60, duration: 34000, repeat: -1, delay: i * 260, repeatDelay: 9000 }); s.tweens.add({ targets: b, scaleX: 0.4, duration: 260, yoyo: true, repeat: -1, delay: i * 90 }); } }
 
@@ -90,7 +85,7 @@ function neon(): StageArt {
     on(s.add.particles(0, 0, "drop", { x: { min: -20, max: VIEW_W + 90 }, y: -12, lifespan: 620, speedY: { min: 430, max: 540 }, speedX: -80, alpha: { min: 0.2, max: 0.55 }, quantity: 4, frequency: 18, tint: 0x9cc4ff }), 0.3, 41);
     on(s.add.particles(0, 0, "px", { x: { min: 0, max: STAGE_W }, y: { min: 222, max: 268 }, lifespan: 190, speedY: { min: -26, max: -8 }, speedX: { min: -14, max: 14 }, alpha: { start: 0.6, end: 0 }, scale: 0.5, quantity: 2, frequency: 26, tint: 0xa8ccff }), 1, -5);
     for (let i = 0; i < 5; i++) { const car = on(s.add.rectangle(-40, 143 - (i % 2) * 14, 14, 3, i % 2 ? 0xff5070 : 0xffe8a0), 0.28, -36); s.tweens.add({ targets: car, x: { from: i % 2 ? W(0.28) + 40 : -40, to: i % 2 ? -40 : W(0.28) + 40 }, duration: 5200 + i * 1300, delay: i * 1700, repeat: -1 }); }
-  } };
+  }, front: [layer(1.2, (c, w) => { R(c, "#06040e", 0, 262, w, 3); R(c, "#4c3c88", 0, 262, w, 1); for (let x = 12; x < w; x += 66) { R(c, "#06040e", x, 256, 4, 20); R(c, x % 4 ? "#30e4ff" : "#ff3c94", x + 1, 257, 2, 2); } })] };
 }
 
 // ---------- 3. Dragon Arena ----------
@@ -115,8 +110,15 @@ function dragon(): StageArt {
     }
     on(s.add.particles(0, 0, "px", { x: { min: -20, max: VIEW_W + 60 }, y: VIEW_H + 4, lifespan: 6000, speedY: { min: -52, max: -20 }, speedX: { min: -16, max: 18 }, scale: { min: 0.5, max: 1.1 }, alpha: { start: 0.95, end: 0 }, tint: [0xff9030, 0xffd060, 0xff5020], frequency: 85, advance: 6000, blendMode: "ADD" }), 0.6, 40);
     const lava = on(s.add.image(240, 150, "glow"), 0.12, -45).setTint(0xff5010).setBlendMode("ADD").setScale(3.6).setAlpha(0.4); s.tweens.add({ targets: lava, alpha: 0.2, duration: 1700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-  } };
+  }, front: [layer(1.2, (c, w) => { const r = rng(7); for (let x = 0; x < w; x += 5) { const h = 5 + Math.abs(Math.sin(x * 0.013)) * 5 + r() * 4; R(c, "#0c080e", x, 270 - h, 5, h); R(c, "#54302c", x, 270 - h, 4, 1); } })] };
 }
-export const STAGE_ART: Record<StageId, () => StageArt> = { sakura, neon, dragon };
-const thumbs = new Map<StageId, string>();
-export function stageThumb(id: StageId): string { let u = thumbs.get(id); if (!u) { u = canvas(VIEW_W, VIEW_H, (c) => STAGE_ART[id]().layers.forEach((l) => c.drawImage(l.canvas, -Math.round((STAGE_W - VIEW_W) * 0.5 * l.f), 0))).toDataURL(); thumbs.set(id, u); } return u; }
+const CLASSIC = { sakura, neon, dragon };
+/** Paints a stage at one of its times of day. */
+export const stageArt = (id: StageId, time: string = STAGE_INFO[id].times[0]): StageArt => (isWorld(id) ? world(id, time) : CLASSIC[id as keyof typeof CLASSIC]());
+const thumbs = new Map<string, string>();
+/** A still of the stage at view size. Kept once made. */
+export function stageThumb(id: StageId, time: string = STAGE_INFO[id].times[0]): string {
+  const key = id + time; let u = thumbs.get(key);
+  if (!u) { const a = stageArt(id, time); u = canvas(VIEW_W, VIEW_H, (c) => [...a.layers, ...(a.front ?? [])].forEach((l) => c.drawImage(l.canvas, -Math.round((STAGE_W - VIEW_W) * 0.5 * l.f), 0))).toDataURL(); thumbs.set(key, u); }
+  return u;
+}

@@ -1,0 +1,445 @@
+{
+ "id": "phoenix",
+ "name": "PHOENIX",
+ "title": "THE INFERNO",
+ "artKey": "76a8235e",
+ "concept": "concept.png",
+ "costumes": [
+  {
+   "id": "original",
+   "name": "ORIGINAL",
+   "sheet": "sheet-original.png",
+   "portrait": "portrait-original.png",
+   "hud": "hud-original.png",
+   "face": "face-original.png",
+   "select": "select-original.png"
+  },
+  {
+   "id": "elite",
+   "name": "ELITE",
+   "sheet": "sheet-elite.png",
+   "portrait": "portrait-elite.png",
+   "hud": "hud-elite.png",
+   "face": "face-elite.png",
+   "select": "select-elite.png"
+  },
+  {
+   "id": "legendary",
+   "name": "LEGENDARY",
+   "sheet": "sheet-legendary.png",
+   "portrait": "portrait-legendary.png",
+   "hud": "hud-legendary.png",
+   "face": "face-legendary.png",
+   "select": "select-legendary.png"
+  }
+ ],
+ "frame": {
+  "width": 184,
+  "height": 148,
+  "columns": 11,
+  "originX": 78,
+  "originY": 141
+ },
+ "frames": 213,
+ "animations": {
+  "idle": {
+   "start": 0,
+   "count": 6,
+   "mode": "loop",
+   "frameMs": 117
+  },
+  "fwd": {
+   "start": 6,
+   "count": 6,
+   "mode": "loop",
+   "frameMs": 83
+  },
+  "back": {
+   "start": 12,
+   "count": 6,
+   "mode": "loop",
+   "frameMs": 100
+  },
+  "run": {
+   "start": 18,
+   "count": 6,
+   "mode": "loop",
+   "frameMs": 67
+  },
+  "crouch": {
+   "start": 24,
+   "count": 2,
+   "mode": "hold",
+   "frameMs": 50
+  },
+  "jump": {
+   "start": 26,
+   "count": 4,
+   "mode": "hold",
+   "frameMs": 150
+  },
+  "land": {
+   "start": 30,
+   "count": 1,
+   "mode": "hold",
+   "frameMs": 50
+  },
+  "block": {
+   "start": 31,
+   "count": 2,
+   "mode": "hold",
+   "frameMs": 50
+  },
+  "cblock": {
+   "start": 33,
+   "count": 2,
+   "mode": "hold",
+   "frameMs": 50
+  },
+  "lp": {
+   "start": 35,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 67,
+   "activeMs": 67,
+   "recoveryMs": 100,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "hp": {
+   "start": 42,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 150,
+   "activeMs": 67,
+   "recoveryMs": 233,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "lk": {
+   "start": 49,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 83,
+   "activeMs": 67,
+   "recoveryMs": 150,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "hk": {
+   "start": 56,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 183,
+   "activeMs": 83,
+   "recoveryMs": 283,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "clp": {
+   "start": 63,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 67,
+   "activeMs": 67,
+   "recoveryMs": 100,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "chp": {
+   "start": 70,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 117,
+   "activeMs": 83,
+   "recoveryMs": 317,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "clk": {
+   "start": 77,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 83,
+   "activeMs": 67,
+   "recoveryMs": 117,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "chk": {
+   "start": 84,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 150,
+   "activeMs": 67,
+   "recoveryMs": 333,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "jp": {
+   "start": 91,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 83,
+   "activeMs": 200,
+   "recoveryMs": 1633,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "jk": {
+   "start": 98,
+   "count": 7,
+   "mode": "attack",
+   "startupMs": 100,
+   "activeMs": 233,
+   "recoveryMs": 1650,
+   "split": [
+    3,
+    2,
+    2
+   ]
+  },
+  "t1": {
+   "start": 105,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 117,
+   "activeMs": 100,
+   "recoveryMs": 217,
+   "split": [
+    3,
+    3,
+    2
+   ]
+  },
+  "t2": {
+   "start": 113,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 150,
+   "activeMs": 300,
+   "recoveryMs": 300,
+   "split": [
+    2,
+    4,
+    2
+   ]
+  },
+  "t3": {
+   "start": 121,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 333,
+   "activeMs": 0,
+   "recoveryMs": 233,
+   "split": [
+    4,
+    2,
+    2
+   ]
+  },
+  "t4": {
+   "start": 129,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 100,
+   "activeMs": 267,
+   "recoveryMs": 1650,
+   "split": [
+    3,
+    3,
+    2
+   ]
+  },
+  "t5": {
+   "start": 137,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 100,
+   "activeMs": 300,
+   "recoveryMs": 500,
+   "split": [
+    2,
+    4,
+    2
+   ]
+  },
+  "t6": {
+   "start": 145,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 167,
+   "activeMs": 400,
+   "recoveryMs": 667,
+   "split": [
+    3,
+    3,
+    2
+   ]
+  },
+  "mech": {
+   "start": 153,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 17,
+   "activeMs": 0,
+   "recoveryMs": 17,
+   "split": [
+    3,
+    3,
+    2
+   ]
+  },
+  "sp": {
+   "start": 161,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 100,
+   "activeMs": 667,
+   "recoveryMs": 1650,
+   "split": [
+    2,
+    4,
+    2
+   ]
+  },
+  "ult": {
+   "start": 169,
+   "count": 8,
+   "mode": "attack",
+   "startupMs": 333,
+   "activeMs": 400,
+   "recoveryMs": 1650,
+   "split": [
+    2,
+    4,
+    2
+   ]
+  },
+  "fin": {
+   "start": 177,
+   "count": 2,
+   "mode": "hold",
+   "startupMs": 17,
+   "activeMs": 0,
+   "recoveryMs": 17
+  },
+  "held": {
+   "start": 179,
+   "count": 2,
+   "mode": "hold",
+   "frameMs": 100
+  },
+  "hit": {
+   "start": 181,
+   "count": 3,
+   "mode": "hold",
+   "frameMs": 83
+  },
+  "chit": {
+   "start": 184,
+   "count": 2,
+   "mode": "hold",
+   "frameMs": 100
+  },
+  "air": {
+   "start": 186,
+   "count": 3,
+   "mode": "hold",
+   "frameMs": 133
+  },
+  "down": {
+   "start": 189,
+   "count": 2,
+   "mode": "hold",
+   "frameMs": 100
+  },
+  "getup": {
+   "start": 191,
+   "count": 3,
+   "mode": "hold",
+   "frameMs": 117
+  },
+  "ko": {
+   "start": 194,
+   "count": 4,
+   "mode": "hold",
+   "frameMs": 133
+  },
+  "dizzy": {
+   "start": 198,
+   "count": 4,
+   "mode": "loop",
+   "frameMs": 150
+  },
+  "win": {
+   "start": 202,
+   "count": 4,
+   "mode": "hold",
+   "frameMs": 117
+  },
+  "lose": {
+   "start": 206,
+   "count": 3,
+   "mode": "hold",
+   "frameMs": 167
+  },
+  "front": {
+   "start": 209,
+   "count": 4,
+   "mode": "loop",
+   "frameMs": 150
+  }
+ },
+ "names": {
+  "fwd": "walk forward",
+  "back": "walk back",
+  "lp": "light punch",
+  "hp": "heavy punch",
+  "lk": "light kick",
+  "hk": "heavy kick",
+  "clp": "crouching light punch",
+  "chp": "uppercut",
+  "clk": "crouching light kick",
+  "chk": "sweep",
+  "jp": "jumping punch",
+  "jk": "jumping kick",
+  "sp": "FLAME BURST",
+  "ult": "REBIRTH OF FLAMES",
+  "hit": "hit reaction",
+  "chit": "crouching hit reaction",
+  "air": "knocked into the air",
+  "down": "knockdown",
+  "getup": "getting up",
+  "win": "victory",
+  "ko": "defeat",
+  "front": "turnaround, front view"
+ }
+}

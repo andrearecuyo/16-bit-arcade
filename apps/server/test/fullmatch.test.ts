@@ -19,6 +19,7 @@ it("two predicting clients play a whole best-of-three, agree on the winner, then
   });
   await until(() => a.state?.phase === "select" && b.state?.phase === "select", 3000);
   for (const r of [a, b]) r.send("select", { loadout: { archetype: r === a ? "titan" : "shadow" }, ready: true });
+  await until(() => a.state.phase === "agree" && b.state.phase === "agree", 3000); a.send("agree", { ok: true }); b.send("agree", { ok: true });
   await until(() => a.state.phase === "starting", 3000); a.send("loaded"); b.send("loaded");
   await until(() => a.state.phase === "finished" && b.state.phase === "finished", 220000);
   expect(a.state.winner).toBe(b.state.winner); expect(pr[0].auth).toEqual(pr[1].auth); expect(Math.max(...pr[0].auth!.p.map((f) => f.wins))).toBe(2); expect(pr[0].auth!.winner).toBe(a.state.winner);

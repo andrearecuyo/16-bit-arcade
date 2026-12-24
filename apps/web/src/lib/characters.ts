@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { ARCHETYPES, FIGHTERS, applyVariant, sanitizeAppearance, sanitizeLoadout, type Appearance, type Archetype, type Loadout, type OutfitColors, type Variant } from "@p1/shared";
+import { ARCHETYPES, FIGHTERS, applyVariant, archetypeOf, sanitizeAppearance, sanitizeLoadout, type Appearance, type Archetype, type Loadout, type OutfitColors, type Variant } from "@p1/shared";
 import { buildAnims, layoutOf } from "@p1/sprites";
 import { spriteSet } from "./sprites.ts";
 import { supabase, useAuth } from "./supabase.ts";
@@ -13,7 +13,7 @@ export interface Character {
   /** the player's own painted sheet, empty when the generated one is used */
   sheet: string; isPublic: boolean;
 }
-export const BUILTIN: Character[] = ARCHETYPES.map((a) => ({ id: a, ownerId: null, builtin: true, name: FIGHTERS[a].name, description: FIGHTERS[a].description, archetype: a, costumes: [{ id: "original", name: "ORIGINAL", appearance: FIGHTERS[a].appearance }], reference: "", portrait: "", sheet: "", isPublic: true }));
+export const BUILTIN: Character[] = ARCHETYPES.map((a) => ({ id: a, ownerId: null, builtin: true, name: FIGHTERS[a].name, description: FIGHTERS[a].description, archetype: a, costumes: FIGHTERS[a].costumes, reference: "", portrait: "", sheet: "", isPublic: true }));
 
 // ---------- device storage ----------
 const open = () => new Promise<IDBDatabase>((ok, no) => { const r = indexedDB.open("player1", 1); r.onupgradeneeded = () => r.result.createObjectStore("characters", { keyPath: "id" }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -42,7 +42,7 @@ async function cloudSave(c: Character, uid: string): Promise<Character> {
 async function cloudLoad(uid: string): Promise<Character[]> {
   const rows = must(await supabase!.from("characters").select("*, character_costumes(*)").eq("owner_id", uid).order("created_at")) as any[];
   return Promise.all(rows.map(async (r) => ({
-    id: r.id, ownerId: r.owner_id, builtin: false, name: r.name, description: r.description ?? "", archetype: r.archetype,
+    id: r.id, ownerId: r.owner_id, builtin: false, name: r.name, description: r.description ?? "", archetype: archetypeOf(r.archetype),
     costumes: r.character_costumes.sort((a: any, b: any) => a.sort_order - b.sort_order).map((k: any) => ({ id: k.id, name: k.costume_name, appearance: sanitizeAppearance(k.color_configuration) })),
     reference: r.reference_image_url ? (await supabase!.storage.from("references").createSignedUrl(r.reference_image_url, 3600)).data?.signedUrl ?? "" : "", portrait: r.portrait_url ?? "", sheet: r.has_custom_sheet ? r.sprite_sheet_url : "", isPublic: r.is_public,
   } as Character))).then((l) => l.filter((c) => c.costumes.length));
@@ -51,13 +51,20 @@ async function cloudLoad(uid: string): Promise<Character[]> {
 export interface Pick { characterId: string; costumeId: string; variant: Variant; custom: Partial<OutfitColors> }
 interface Roster { mine: Character[]; loading: boolean; error: string; pick: Pick; load(): Promise<void>; save(c: Character): Promise<void>; remove(id: string): Promise<void>; setPick(p: Partial<Pick>): void }
 const FIRST: Pick = { characterId: "player1", costumeId: "original", variant: "original", custom: {} };
-const readPick = (): Pick => { try { return { ...FIRST, ...JSON.parse(localStorage.getItem("p1.pick") ?? "{}") }; } catch { return FIRST; } };
+const read = <T,>(key: string, d: T): T => { try { return { ...d, ...JSON.parse(localStorage.getItem(key) ?? "{}") }; } catch { return d; } };
+const keep = (key: string, v: unknown) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode */ } };
+/** Every fighter remembers its own costume and colours. */
+export type Outfit = Omit<Pick, "characterId">;
+const wardrobe = read<Record<string, Outfit>>("p1.wardrobe", {});
+/** A fighter wearing what the player last chose for it. */
+export const wearing = (characterId: string): Pick => ({ characterId, ...(wardrobe[characterId] ?? { costumeId: findCharacter(characterId).costumes[0].id, variant: "original", custom: {} }) });
+const readPick = (): Pick => { const p = read("p1.pick", FIRST); return { ...p, characterId: archetypeOf(p.characterId) !== "player1" ? archetypeOf(p.characterId) : p.characterId }; };
 export const useRoster = create<Roster>((set, get) => ({
   mine: [], loading: false, error: "", pick: readPick(),
-  async load() { set({ loading: true, error: "" }); try { const uid = useAuth.getState().userId; set({ mine: uid ? await cloudLoad(uid) : (await idb("readonly", (s) => s.getAll())) as Character[] }); } catch (e) { set({ error: (e as Error).message }); } finally { set({ loading: false }); } },
+  async load() { set({ loading: true, error: "" }); try { const uid = useAuth.getState().userId; set({ mine: uid ? await cloudLoad(uid) : ((await idb("readonly", (s) => s.getAll())) as Character[]).map((c) => ({ ...c, archetype: archetypeOf(c.archetype), costumes: c.costumes.map((k) => ({ ...k, appearance: sanitizeAppearance(k.appearance) })) })) }); } catch (e) { set({ error: (e as Error).message }); } finally { set({ loading: false }); } },
   async save(c) { const uid = useAuth.getState().userId; if (uid && c.ownerId && c.ownerId !== uid) throw new Error("Only the owner can change this fighter."); const saved = uid ? await cloudSave(c, uid) : (await idb("readwrite", (s) => s.put(c)), c); const l = get().mine, i = l.findIndex((x) => x.id === c.id); set({ mine: i < 0 ? [...l, saved] : l.map((x) => (x.id === c.id ? saved : x)) }); },
   async remove(id) { const uid = useAuth.getState().userId; if (uid) { must(await supabase!.from("characters").delete().eq("id", id).eq("owner_id", uid)); for (const b of ["sprites", "references"]) { const { data } = await supabase!.storage.from(b).list(`${uid}/${id}`); if (data?.length) await supabase!.storage.from(b).remove(data.map((f) => `${uid}/${id}/${f.name}`)); } } else await idb("readwrite", (s) => s.delete(id)); set({ mine: get().mine.filter((c) => c.id !== id) }); if (get().pick.characterId === id) get().setPick(FIRST); },
-  setPick(p) { const pick = { ...get().pick, ...p }; set({ pick }); try { localStorage.setItem("p1.pick", JSON.stringify(pick)); } catch { /* private mode */ } },
+  setPick(p) { const pick = { ...get().pick, ...p }; set({ pick }); const { characterId, ...outfit } = pick; wardrobe[characterId] = outfit; keep("p1.pick", pick); keep("p1.wardrobe", wardrobe); },
 }));
 export const allCharacters = () => [...BUILTIN, ...useRoster.getState().mine];
 export const findCharacter = (id: string) => allCharacters().find((c) => c.id === id) ?? BUILTIN[0];

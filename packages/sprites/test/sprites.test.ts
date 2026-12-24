@@ -1,6 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ACCESSORIES, ACTS, ARCHETYPES, BOOTS, BUILDS, FACES, FIGHTERS, GLOVES, HAIR_STYLES, JACKETS, PANTS, STANCES, TOPS, VICTORIES } from "@p1/shared";
-import { FRAME_H, FRAME_W, LAYERS, Raster, buildAnims, drawFighter, frameAt, layoutOf, pixelPortrait, readReference, renderFrame, renderSheet, toHex, rgb } from "../src/index.ts";
+import { FRAME_H, FRAME_W, LAYERS, Raster, artKey, boxesSource, buildAnims, drawFighter, frameAt, layoutOf, pixelPortrait, readReference, renderFrame, renderSheet, toHex, rgb } from "../src/index.ts";
 const count = (r: Raster) => { let n = 0; for (let i = 3; i < r.data.length; i += 4) if (r.data[i]) n++; return n; };
 const base = FIGHTERS.player1.appearance;
 const near = (a: string | undefined, b: string, d = 30) => { expect(a).toBeTruthy(); const x = rgb(a!), y = rgb(b); expect(Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]), `${a} vs ${b}`).toBeLessThan(d); };
@@ -32,4 +33,10 @@ describe("reference reading", () => {
   it("measures the colours of a full-body picture", () => { const r = readReference(paint("#f0f0f0")); expect(r.framing).toBe("full"); near(r.patch.skin, "#e0a880"); near(r.patch.hair?.color, "#d8c030"); near(r.patch.colors.top, "#2050c0"); near(r.patch.colors.pants, "#303030"); near(r.patch.colors.boots, "#803010"); });
   it("makes a limited-palette portrait", () => { const p = paint("#f0f0f0"), r = pixelPortrait(p, readReference(p).crop), c = new Set<string>(); for (let i = 0; i < r.data.length; i += 4) if (r.data[i + 3]) c.add(toHex([r.data[i], r.data[i + 1], r.data[i + 2]])); expect(count(r)).toBeGreaterThan(200); expect(c.size).toBeLessThanOrEqual(20); });
   it("survives blank and tiny pictures", () => { for (const s of [1, 8, 60]) { const p = { data: new Uint8ClampedArray(s * s * 4).fill(255), width: s, height: s }; expect(() => pixelPortrait(p, readReference(p).crop)).not.toThrow(); } });
+});
+
+describe("generated files", () => {
+  const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
+  it("hit areas match the drawings (pnpm fit-boxes)", () => { expect(boxesSource() === read("../../shared/src/boxes.ts").replaceAll("\r\n", "\n")).toBe(true); }, 90000);
+  it.each([...ARCHETYPES])("%s has current artwork files (pnpm assets)", (id) => { const m = JSON.parse(read(`../../../apps/web/public/assets/characters/${id}/manifest.json`)); expect(m.artKey).toBe(artKey(id)); expect(m.costumes.map((c: { id: string }) => c.id)).toEqual(["original", "elite", "legendary"]); for (const c of m.costumes) for (const k of ["sheet", "portrait", "face", "select", "hud"]) expect(existsSync(new URL(`../../../apps/web/public/assets/characters/${id}/${c[k]}`, import.meta.url)), c[k]).toBe(true); }, 30000);
 });

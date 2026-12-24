@@ -17,8 +17,12 @@
     "start:server": "pnpm --filter @p1/server start",
     "typecheck": "pnpm -r --parallel typecheck",
     "test": "pnpm -r --parallel test",
-    "test:e2e": "node e2e/screens.mjs && node e2e/online.mjs && node e2e/mobile.mjs",
-    "commit-log": "node scripts/generate-commit-log.mjs"
+    "test:e2e": "node e2e/screens.mjs && node e2e/online.mjs && node e2e/mobile.mjs && node e2e/roster.mjs && node e2e/stages.mjs",
+    "commit-log": "node scripts/generate-commit-log.mjs",
+    "fit-boxes": "pnpm --filter @p1/sprites fit-boxes",
+    "assets": "pnpm --filter @p1/sprites assets",
+    "assets:stages": "node scripts/stage-pictures.mjs",
+    "balance": "pnpm --filter @p1/shared balance"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

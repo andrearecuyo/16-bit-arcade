@@ -1,12 +1,12 @@
 import { Room, matchMaker, type AuthContext, type Client } from "@colyseus/core";
-import { ROOM_FIGHT } from "@p1/shared";
+import { ROOM_FIGHT, START_RATING, ratingWindow } from "@p1/shared";
 import type { Identity } from "./db.ts";
 import { INTERNAL_KEY, authenticate } from "./FightRoom.ts";
 
 interface Waiting { client: Client; auth: Identity; since: number }
 const TIMEOUT_MS = 60_000;
 
-/** Public matchmaking: first come, first served. Pairs players and hands both a seat in a new fight room. */
+/** Public matchmaking. The longest waiting player gets the closest rating, and the allowed gap grows while they wait. Guests count as a starting rating. Pairs players and hands both a seat in a new fight room. */
 export class QueueRoom extends Room {
   maxClients = 500;
   maxMessagesPerSecond = 10;
@@ -35,12 +35,20 @@ export class QueueRoom extends Room {
     }
     void this.pair();
   }
+  /** Takes the next two players who suit each other out of the queue. */
+  private nextPair(): Waiting[] | null {
+    const now = Date.now(), rate = (w: Waiting) => w.auth.rating ?? START_RATING, room = (w: Waiting) => ratingWindow((now - w.since) / 1000);
+    for (const a of this.waiting) {
+      const b = this.waiting.filter((x) => x !== a && Math.abs(rate(x) - rate(a)) <= Math.max(room(a), room(x))).sort((x, y) => Math.abs(rate(x) - rate(a)) - Math.abs(rate(y) - rate(a)))[0];
+      if (b) { this.waiting = this.waiting.filter((x) => x !== a && x !== b); return [a, b]; }
+    }
+    return null;
+  }
   private async pair() {
     if (this.pairing) return;
     this.pairing = true;
     try {
-      while (this.waiting.length >= 2) {
-        const two = this.waiting.splice(0, 2);
+      for (let two = this.nextPair(); two; two = this.nextPair()) {
         for (const w of two) w.client.send("status", { status: "found" });
         try {
           const room = await matchMaker.createRoom(ROOM_FIGHT, { key: INTERNAL_KEY });
@@ -48,7 +56,7 @@ export class QueueRoom extends Room {
           two.forEach((w, i) => w.client.send("match", seats[i]));
         } catch (e) {
           console.error("[queue] pairing failed", e);
-          this.waiting.unshift(...two.filter((w) => this.clients.includes(w.client)));
+          this.waiting.unshift(...two!.filter((w) => this.clients.includes(w.client)));
           break;
         }
       }
