@@ -39,3 +39,7 @@ Railway variable `ALLOWED_ORIGINS=https://16-bit-arcade.vercel.app`. Separate se
 | `INTERNAL_KEY` | Railway | **yes** | Only for several server instances |
 
 On a redeploy Railway sends a stop signal: rooms close and open fights end. Deploy when few people play.
+
+## GitHub Pages (offline play only)
+
+`.github/workflows/pages.yml` builds the game on each push to `main` and publishes it to https://andrearecuyo.github.io/16-bit-arcade/. It needs **Settings > Pages > Source: GitHub Actions**, with **Custom domain** left empty. Online matches and the leaderboard are hidden there, since Pages cannot run the game server.

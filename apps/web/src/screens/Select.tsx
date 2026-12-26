@@ -14,7 +14,7 @@ import { Signature } from "./Moves.tsx";
 import { Btn, Chips, Page, SpriteView, Stats, useCopied } from "./ui.tsx";
 
 export const face = (c: Character) => loadoutPortrait({ archetype: c.archetype, name: c.name, characterId: c.id, costume: "", appearance: c.costumes[0].appearance, portrait: c.portrait, sheetUrl: "" });
-export const stageImage = (s: StageId, time: string = STAGE_INFO[s].times[0]) => `/assets/stages/${s}-${time}.webp?v=${STAGE_VERSION}`;
+export const stageImage = (s: StageId, time: string = STAGE_INFO[s].times[0]) => `${import.meta.env.BASE_URL}assets/stages/${s}-${time}.webp?v=${STAGE_VERSION}`;
 const pickOne = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)];
 /** Built-in fighters breathe in their portrait; saved fighters show the player's own picture. */
 const Portrait = ({ c, costume = "original" }: { c: Character; costume?: string }) => (c.builtin ? <i className="face" style={{ backgroundImage: `url(${stockUrl(c.archetype, `face-${costume}`)})` }} /> : <img src={face(c)} alt="" />);

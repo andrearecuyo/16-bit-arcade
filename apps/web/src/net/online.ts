@@ -58,4 +58,4 @@ export async function leaveOnline() { attempt++; const r = room, q = queue; room
 /** After a page refresh: take the old seat back if the server still holds it. */
 export async function resumeOnline(): Promise<boolean> { let t: string | null = null; try { t = sessionStorage.getItem(TOKEN); } catch { /* private mode */ } if (!t) return false; const n = ++attempt; try { const r = await client.reconnect(t); if (n !== attempt) return false; enter(r); return true; } catch { keep(null); return false; } }
 export const sendRoom = (type: "select" | "unready" | "agree" | "loaded" | "rematch" | "lobby", payload?: unknown) => room?.send(type, payload);
-export const inviteLink = (code: string) => `${location.origin}/?room=${code}`;
+export const inviteLink = (code: string) => `${location.origin}${import.meta.env.BASE_URL}?room=${code}`;

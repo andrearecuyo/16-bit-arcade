@@ -2,7 +2,55 @@
 
 Automatic log of every change in this repository, from the first commit to the latest. Newest first. Log only: to see what a change did run `git show <hash>`; to get the code as it was then run `git checkout <hash>`. Regenerate with `pnpm commit-log` (an entry appears once its commit exists, so the newest commit shows up the next time the log is regenerated).
 
-Commits listed: 3
+Commits listed: 4
+
+## 2026-12-26
+
+### `fda6374` 10:18 - Fix fighter arm drawing
+
+Author: Andrea Recuyo | Full hash: `fda63749186b2af1b5308dd678b82720bca7dd5d`
+
+Changed: 82 files, +332 / -267 lines
+
+<details><summary>Details</summary>
+
+Elbows point down, hands no longer fold into the shoulder, the rear fist chambers at
+the ribs, and raised hands go either side of the head instead of across the face.
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+
+</details>
+
+<details><summary>Files</summary>
+
+- apps/web/public/assets/characters/draeven/concept.png
+- apps/web/public/assets/characters/draeven/manifest.json
+- apps/web/public/assets/characters/draeven/sheet-elite.png
+- apps/web/public/assets/characters/draeven/sheet-legendary.png
+- apps/web/public/assets/characters/draeven/sheet-original.png
+- apps/web/public/assets/characters/frost/concept.png
+- apps/web/public/assets/characters/frost/manifest.json
+- apps/web/public/assets/characters/frost/sheet-elite.png
+- apps/web/public/assets/characters/frost/sheet-legendary.png
+- apps/web/public/assets/characters/frost/sheet-original.png
+- apps/web/public/assets/characters/kage/concept.png
+- apps/web/public/assets/characters/kage/manifest.json
+- apps/web/public/assets/characters/kage/select-elite.png
+- apps/web/public/assets/characters/kage/select-legendary.png
+- apps/web/public/assets/characters/kage/select-original.png
+- apps/web/public/assets/characters/kage/sheet-elite.png
+- apps/web/public/assets/characters/kage/sheet-legendary.png
+- apps/web/public/assets/characters/kage/sheet-original.png
+- apps/web/public/assets/characters/marina/concept.png
+- apps/web/public/assets/characters/marina/manifest.json
+- apps/web/public/assets/characters/marina/sheet-elite.png
+- apps/web/public/assets/characters/marina/sheet-legendary.png
+- apps/web/public/assets/characters/marina/sheet-original.png
+- apps/web/public/assets/characters/phoenix/concept.png
+- apps/web/public/assets/characters/phoenix/manifest.json
+- ... and 57 more
+
+</details>
 
 ## 2026-12-24
 

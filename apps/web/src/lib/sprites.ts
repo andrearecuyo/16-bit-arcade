@@ -7,7 +7,7 @@ export function toCanvas(r: Raster): HTMLCanvasElement { const c = document.crea
 export interface SpriteSet { canvas: HTMLCanvasElement; layout: AnimRef[]; frames: number }
 
 /** Every built-in costume is a finished file, so the common case is a download and not a drawing job. */
-export const stockUrl = (kind: Archetype, file: string) => `/assets/characters/${kind}/${file}.png?v=${ART_VERSION}`;
+export const stockUrl = (kind: Archetype, file: string) => `${import.meta.env.BASE_URL}assets/characters/${kind}/${file}.png?v=${ART_VERSION}`;
 const keyOf = (look: Appearance, kind: Archetype) => kind + JSON.stringify(sanitizeAppearance(look));
 const stock = new Map(ARCHETYPES.flatMap((k) => FIGHTERS[k].costumes.map((c) => [keyOf(c.appearance, k), c.id] as const)));
 /** The built-in costume that looks exactly like this, if there is one. */
