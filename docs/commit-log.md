@@ -2,7 +2,56 @@
 
 Automatic log of every change in this repository, from the first commit to the latest. Newest first. Log only: to see what a change did run `git show <hash>`; to get the code as it was then run `git checkout <hash>`. Regenerate with `pnpm commit-log` (an entry appears once its commit exists, so the newest commit shows up the next time the log is regenerated).
 
-Commits listed: 2
+Commits listed: 3
+
+## 2026-12-24
+
+### `732306c` 12:04 - Add World Warriors roster and the combat identity expansion
+
+Author: Andrea Recuyo | Full hash: `732306c8ac3509b5d709787dd1dfd01f394476e6`
+
+Changed: 386 files, +10350 / -774 lines
+
+<details><summary>Details</summary>
+
+- 12 fighters with 3 costumes each, 8 world stages, selection screens and progression
+- Per-fighter mechanics, techniques, ultimates, effects and voices on shared combat systems
+- SKILL button, combat showcase, CPU use of the new moves, balance tuning
+
+Co-Authored-By: Claude Sonnet 5.6 <noreply@anthropic.com>
+
+</details>
+
+<details><summary>Files</summary>
+
+- README.md
+- apps/server/src/FightRoom.ts
+- apps/server/src/QueueRoom.ts
+- apps/server/src/db.ts
+- apps/server/src/state.ts
+- apps/server/test/fullmatch.test.ts
+- apps/server/test/online.test.ts
+- apps/server/test/schema.test.ts
+- apps/web/public/assets/characters/draeven/concept.png
+- apps/web/public/assets/characters/draeven/face-elite.png
+- apps/web/public/assets/characters/draeven/face-legendary.png
+- apps/web/public/assets/characters/draeven/face-original.png
+- apps/web/public/assets/characters/draeven/hud-elite.png
+- apps/web/public/assets/characters/draeven/hud-legendary.png
+- apps/web/public/assets/characters/draeven/hud-original.png
+- apps/web/public/assets/characters/draeven/manifest.json
+- apps/web/public/assets/characters/draeven/portrait-elite.png
+- apps/web/public/assets/characters/draeven/portrait-legendary.png
+- apps/web/public/assets/characters/draeven/portrait-original.png
+- apps/web/public/assets/characters/draeven/select-elite.png
+- apps/web/public/assets/characters/draeven/select-legendary.png
+- apps/web/public/assets/characters/draeven/select-original.png
+- apps/web/public/assets/characters/draeven/sheet-elite.png
+- apps/web/public/assets/characters/draeven/sheet-legendary.png
+- apps/web/public/assets/characters/draeven/sheet-original.png
+- ... and 361 more
+
+</details>
 
 ## 2026-12-23
 

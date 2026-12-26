@@ -2,6 +2,16 @@
 
 ## 2026-12-24
 
+### Game: fighter arm drawing fix
+The fighters' arms now look more natural.
+
+- **Arms:** elbows point down or back, hands no longer fold into the shoulder, and the rear fist is held at the ribs during punches.
+- **Victory poses:** two of them no longer stack one arm on the other.
+- **Overhead moves:** raised hands go either side of the head, so arms no longer cross the face.
+- **Art and hit areas:** the fighter pictures were regenerated, and the areas that hit and can be hit were measured again from them.
+
+**Status:** 230 automated tests and the type check pass. The browser tests were not rerun.
+
 ### Game: Unique Combat Identity Expansion
 Each of the twelve fighters now plays in their own way, on top of the World Warriors update below.
 

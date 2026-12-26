@@ -88,7 +88,13 @@ export function drawPainted(r: Raster, a: Appearance, p: Pose, ox: number, oy: n
   /** A held weapon turns with the pose, a cannon is part of the arm. */
   const wield = (hand: V, dir: number, front = false) => { if (look.parts.weapon) place("weapon", [0, 0], hand, gun ? dir : (front && both && p.wp > 90 ? 62 : p.wp) + p.rot); };
   const arm = (s: V, h: V, palm: boolean, front: boolean, armed = false) => {
-    const t = add(s, rot([h[0] * 0.85, h[1] * 0.85], p.rot)), d = Math.hypot(t[0] - s[0], t[1] - s[1]) || 1, max = L.upper + L.fore, end: V = d > max ? [s[0] + ((t[0] - s[0]) / d) * max, s[1] + ((t[1] - s[1]) / d) * max] : t, el = bend(s, end, L.upper, L.fore, rot([front ? 0.4 : -0.45, -1], p.rot)), dir = angle([end[0] - el[0], end[1] - el[1]]);
+    // Hands raised overhead go either side of the head, elbows out, so the arms never cross the face.
+    const high = h[1] > 12 && h[0] < 20 && Math.abs(p.rot) < 30; if (high) h = front ? [Math.max(h[0], 17), h[1]] : [Math.min(h[0], -17), h[1]];
+    const t = add(s, rot([h[0] * 0.85, h[1] * 0.85], p.rot)), d = Math.hypot(t[0] - s[0], t[1] - s[1]) || 1, max = L.upper + L.fore,
+    // A hand too close to its own shoulder folds the arm into a lump, so it is held a little way out.
+    min = max * 0.42, reach = Math.min(max, Math.max(min, d)), end: V = [s[0] + ((t[0] - s[0]) / d) * reach, s[1] + ((t[1] - s[1]) / d) * reach],
+    // Elbows point down, and the rear one back, so they never stick up behind the head.
+    el = bend(s, end, L.upper, L.fore, rot(high ? [front ? 1 : -1, -0.15] : front ? [0.15, -1] : [-0.6, -1], p.rot)), dir = angle([end[0] - el[0], end[1] - el[1]]);
     bone("armUpper", J.shFront, J.elbow, s, el, look.arm);
     if (armed && gun) { bone("armLower", J.elbow, J.wrist, el, end, look.arm); wield(end, dir); place("pad", J.shFront, add(s, rot([front ? 1.5 : -1, -0.5], tilt)), tilt, look.torso * 0.78, 0, look.torso * 0.78); return; }
     if (armed) { wield(add(end, rot([4.5, 0], dir)), dir, front); palm = false; }
@@ -110,7 +116,7 @@ export function drawPainted(r: Raster, a: Appearance, p: Pose, ox: number, oy: n
   const armed = !!look.parts.weapon, frontArmed = armed && (both || gun !== turned), rearArmed = armed && (both || gun === turned);
   // A rear hand held close to the body is the picture's raised fist.
   const guard = p.guard || (!p.front && !turned && !bP && Math.abs(p.rot) < 30 && bR[0] >= -1 && bR[0] < 14 && bR[1] > -9 && bR[1] < 9);
-  const near = () => (guard && !(rearArmed && gun) ? (rearArmed ? wield(add(shB, rot(unit(J.shBack, [402, 478]), tilt)), 0) : 0, place("guardArm", J.shBack, shB, tilt + (p.guard ? (p.R[1] + 11) * 1.2 : 0), look.hand, 0, look.hand), place("pad", J.shFront, add(shB, rot([-1, 0], tilt)), tilt, look.torso * 0.78, 0, look.torso * 0.78)) : arm(shB, bR, bP, false, rearArmed)), behind = !guard && bR[0] < 0;
+  const near = () => (guard && !(rearArmed && gun) ? (rearArmed ? wield(add(shB, rot(unit(J.shBack, [402, 478]), tilt)), 0) : 0, place("guardArm", J.shBack, shB, tilt + (p.guard ? (p.R[1] + 11) * 1.2 : 0), look.hand, 0, look.hand), place("pad", J.shFront, add(shB, rot([-1, 0], tilt)), tilt, look.torso * 0.78, 0, look.torso * 0.78)) : arm(shB, turned && bR[0] < 4 && bR[1] < 4 && bR[1] > -14 ? [-11, -10] : bR, bP, false, rearArmed)), behind = !guard && bR[0] < 0;
   if (behind) near();
   leg(squeeze(hF), p.LF, p.la, false); leg(squeeze(hB), p.RF, p.ra, planted);
   place("pelvis", J.pelvis, hip, pelvisTilt, look.torso);
